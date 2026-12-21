@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>Drilling C.B Management</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--navy:#10243a;--navy2:#183650;--teal:#19a6a0;--bg:#f2f5f8;--card:#fff;--ink:#172635;--muted:#718096;--line:#e3e9ef;--red:#c64c4c;--amber:#c58a28}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(130deg,var(--navy),var(--navy2));color:#fff;padding:22px 18px 26px;border-radius:0 0 22px 22px}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}.sub{color:#c6d4df;font-size:12px;margin-top:7px}
+.wrap{max-width:980px;margin:auto;padding:0 14px 90px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}.offline{font-size:11px;background:#1f665f;padding:6px 9px;border-radius:20px}
+h2{font-size:17px;margin:22px 2px 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 3px 12px #10243a08}
+.stat{font-size:25px;font-weight:800;margin-top:8px}.muted{color:var(--muted);font-size:12px}.module{display:flex;gap:11px;align-items:center;min-height:83px;cursor:pointer}
+.ico{width:42px;height:42px;display:grid;place-items:center;background:#e8f5f4;border-radius:12px;font-size:21px}
+.module b{display:block;font-size:14px}.module small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 5px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:var(--muted);font-size:11px;padding:5px;cursor:pointer}nav button span{display:block;font-size:19px;margin-bottom:3px}
+button,.btn{border:0;border-radius:10px;padding:10px 13px;background:var(--navy);color:white;font-weight:700;cursor:pointer;font-family:inherit}
+.btn2{background:#e8eef3;color:var(--navy)}.danger{background:#fff0f0;color:var(--red)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 12px}.toolbar h2{margin:0}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:inherit;font-size:14px;color:var(--ink)}
+label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{grid-column:1/-1}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item strong{font-size:13px}.item small{display:block;color:var(--muted);margin-top:4px;font-size:11px}
+.pill{font-size:10px;padding:5px 8px;border-radius:20px;background:#e8f5f4;color:#18746e;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:28px 8px;font-size:13px}
+.section{display:none}.section.active{display:block}
+.notice{padding:12px;background:#fff8e9;border:1px solid #f1dfb9;border-radius:12px;color:#79591e;font-size:12px;line-height:1.7;margin-top:14px}
+.modal{position:fixed;inset:0;background:#09182788;display:none;align-items:end;z-index:10}.modal.show{display:flex}.sheet{background:#f7f9fb;width:100%;max-width:700px;margin:auto auto 0;padding:18px;border-radius:20px 20px 0 0;max-height:90vh;overflow:auto}
+.actions{display:flex;gap:8px;margin-top:14px}.actions button{flex:1}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap{padding-top:10px}.sheet{border-radius:20px;margin-bottom:30px}.modal{align-items:center}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="topline"><div><div class="brand">Drilling C.B Management</div><div class="sub" data-i18n="subtitle">نظام إدارة خدمات موقع الحفر | الإصدار الأول</div></div><div style="display:flex;align-items:center;gap:7px"><button class="btn2" id="langBtn" onclick="toggleLanguage()" style="padding:7px 10px">English</button><div class="offline" id="net">● وضع محلي</div></div></div>
+</div></header>
+<main class="wrap">
+<section id="dashboard" class="section active">
+ <h2 data-i18n="dashboard">لوحة التحكم</h2>
+ <div class="grid">
+  <div class="card"><div class="muted" data-i18n="registeredEmployees">الموظفون المسجلون</div><div class="stat" id="empCount">0</div></div>
+  <div class="card"><div class="muted" data-i18n="stockItems">مواد المخزن</div><div class="stat" id="stockCount">0</div></div>
+  <div class="card"><div class="muted" data-i18n="todayMeals">وجبات اليوم</div><div class="stat" id="mealCount">0</div></div>
+  <div class="card"><div class="muted" data-i18n="openTasks">مهام مفتوحة</div><div class="stat" id="taskCount">0</div></div>
+ </div>
+ <h2 data-i18n="sections">الأقسام</h2>
+ <div class="grid">
+  <div class="card module" onclick="show('employees')"><div class="ico">👷</div><div><b data-i18n="employeesAttendance">الموظفون والحضور</b><small data-i18n="employeesDesc">الأسماء، الحضور، الغياب والإجازات</small></div></div>
+  <div class="card module" onclick="show('inventory')"><div class="ico">📦</div><div><b data-i18n="inventory">المخازن</b><small data-i18n="inventoryDesc">الأرصدة والاستلام والصرف</small></div></div>
+  <div class="card module" onclick="show('meals')"><div class="ico">🍽️</div><div><b data-i18n="meals">الوجبات</b><small data-i18n="mealsDesc">عدد الوجبات والاستهلاك</small></div></div>
+  <div class="card module" onclick="show('laundry')"><div class="ico">🧺</div><div><b data-i18n="laundry">اللوندري</b><small>استلام وتسليم الملابس</small></div></div>
+  <div class="card module" onclick="show('cleaning')"><div class="ico">🧹</div><div><b data-i18n="cleaningTasks">النظافة والمهام</b><small data-i18n="cleaningDesc">المهام اليومية وحالة الإنجاز</small></div></div>
+  <div class="card module" onclick="show('safety')"><div class="ico">🦺</div><div><b data-i18n="safety">السلامة والملاحظات</b><small data-i18n="safetyDesc">Stop Cards والملاحظات</small></div></div>
+  <div class="card module" onclick="show('reports')"><div class="ico">📊</div><div><b data-i18n="reportsBackup">التقارير والنسخ الاحتياطي</b><small data-i18n="reportsDesc">تصدير البيانات وحفظ نسخة</small></div></div>
+ </div>
+ <div class="notice" data-i18n="localNotice">تنبيه: البيانات محفوظة على هذا الجهاز فقط. استخدم النسخ الاحتياطي بانتظام، ولا تمسح بيانات المتصفح قبل تصدير نسخة.</div>
+</section>
+
+<section id="employees" class="section">
+ <div class="toolbar"><h2>الموظفون والحضور</h2><button onclick="openForm('employee')">+ إضافة موظف</button></div>
+ <div id="employeeList" class="card"></div>
+</section>
+<section id="inventory" class="section">
+ <div class="toolbar"><h2>إدارة المخازن</h2><button onclick="openForm('stock')">+ مادة جديدة</button></div>
+ <div id="stockList" class="card"></div>
+</section>
+<section id="meals" class="section">
+ <div class="toolbar"><h2>سجل الوجبات</h2><button onclick="openForm('meal')">+ تسجيل وجبة</button></div>
+ <div id="mealList" class="card"></div>
+</section>
+<section id="laundry" class="section">
+ <div class="toolbar"><h2>اللوندري</h2><button onclick="openForm('laundry')">+ تسجيل حركة</button></div>
+ <div id="laundryList" class="card"></div>
+</section>
+<section id="cleaning" class="section">
+ <div class="toolbar"><h2>النظافة والمهام</h2><button onclick="openForm('task')">+ إضافة مهمة</button></div>
+ <div id="taskList" class="card"></div>
+</section>
+<section id="safety" class="section">
+ <div class="toolbar"><h2>السلامة والملاحظات</h2><button onclick="openForm('safety')">+ ملاحظة جديدة</button></div>
+ <div id="safetyList" class="card"></div>
+</section>
+<section id="reports" class="section">
+ <h2>التقارير والنسخ الاحتياطي</h2>
+ <div class="card">
+  <p class="muted">احفظ نسخة من جميع بياناتك أو استعد نسخة سابقة على هذا الجهاز.</p>
+  <div class="actions"><button onclick="backup()">تصدير نسخة احتياطية JSON</button><button class="btn2" onclick="document.getElementById('restoreFile').click()">استعادة نسخة</button></div>
+  <input id="restoreFile" type="file" accept=".json,application/json" style="display:none" onchange="restore(event)">
+  <div class="actions"><button onclick="exportCSV()">تصدير ملخص CSV</button><button class="btn2" onclick="window.print()">طباعة التقرير</button></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h3 style="font-size:14px">ملخص البيانات</h3><div id="reportSummary" class="muted"></div></div>
+</section>
+</main>
+<nav>
+ <button onclick="show('dashboard')"><span>⌂</span><span data-i18n="home">الرئيسية</span></button>
+ <button onclick="show('employees')"><span>👷</span><span data-i18n="employees">الموظفون</span></button>
+ <button onclick="show('inventory')"><span>📦</span><span data-i18n="inventory">المخازن</span></button>
+ <button onclick="show('meals')"><span>🍽️</span><span data-i18n="meals">الوجبات</span></button>
+ <button onclick="show('reports')"><span>▤</span><span data-i18n="reports">التقارير</span></button>
+</nav>
+<div class="modal" id="modal" onclick="if(event.target===this)closeForm()"><div class="sheet"><div class="toolbar"><h2 id="formTitle">إضافة</h2><button class="btn2" onclick="closeForm()">إغلاق</button></div><form id="entryForm" onsubmit="saveEntry(event)"><div id="formFields" class="formgrid"></div><div class="actions"><button type="submit">حفظ</button><button type="button" class="btn2" onclick="closeForm()">إلغاء</button></div></form></div></div>
+<script>
+
+let currentLang = localStorage.getItem('drillingCBLang') || 'ar';
+const translations = {
+ ar: {
+  subtitle:'نظام إدارة خدمات موقع الحفر | الإصدار الأول', dashboard:'لوحة التحكم', registeredEmployees:'الموظفون المسجلون', stockItems:'مواد المخزن', todayMeals:'وجبات اليوم', openTasks:'مهام مفتوحة', sections:'الأقسام',
+  employeesAttendance:'الموظفون والحضور', employeesDesc:'الأسماء، الحضور، الغياب والإجازات', inventory:'المخازن', inventoryDesc:'الأرصدة والاستلام والصرف', meals:'الوجبات', mealsDesc:'عدد الوجبات والاستهلاك', laundry:'اللوندري', laundryDesc:'استلام الملابس والغسيل والتسليم', cleaningTasks:'النظافة والمهام', cleaningDesc:'المهام اليومية وحالة الإنجاز', safety:'السلامة والملاحظات', safetyDesc:'Stop Cards والملاحظات', reportsBackup:'التقارير والنسخ الاحتياطي', reportsDesc:'تصدير البيانات وحفظ نسخة',
+  localNotice:'تنبيه: البيانات محفوظة على هذا الجهاز فقط. استخدم النسخ الاحتياطي بانتظام، ولا تمسح بيانات المتصفح قبل تصدير نسخة.', home:'الرئيسية', employees:'الموظفون', reports:'التقارير', addEmployee:'+ إضافة موظف', addStock:'+ مادة جديدة', addMeal:'+ تسجيل وجبة', addLaundry:'+ تسجيل حركة', addTask:'+ إضافة مهمة', addSafety:'+ ملاحظة جديدة',
+  employeeTitle:'الموظفون والحضور', inventoryTitle:'إدارة المخازن', mealsTitle:'سجل الوجبات', laundryTitle:'اللوندري', cleaningTitle:'النظافة والمهام', safetyTitle:'السلامة والملاحظات', reportsTitle:'التقارير والنسخ الاحتياطي',
+  backupInfo:'احفظ نسخة من جميع بياناتك أو استعد نسخة سابقة على هذا الجهاز.', backup:'تصدير نسخة احتياطية JSON', restore:'استعادة نسخة', csv:'تصدير ملخص CSV', print:'طباعة التقرير', summary:'ملخص البيانات',
+  noEmployees:'لا يوجد موظفون. أضف أول سجل للبدء.', noStock:'لا توجد مواد مخزنية مسجلة.', noMeals:'لا توجد وجبات مسجلة.', noLaundry:'لا توجد حركات لوندري.', noTasks:'لا توجد مهام مسجلة.', noSafety:'لا توجد ملاحظات سلامة.',
+  add:'إضافة', close:'إغلاق', save:'حفظ', cancel:'إلغاء', deleteConfirm:'هل تريد حذف هذا السجل؟', invalidFile:'الملف غير صالح', restored:'تمت استعادة النسخة بنجاح',
+  employee:'موظف', stock:'مادة مخزنية', meal:'وجبة', laundryRecord:'حركة لوندري', task:'مهمة', safetyNote:'ملاحظة سلامة',
+  name:'اسم الموظف', job:'الوظيفة', phone:'رقم الهاتف', todayStatus:'حالة اليوم', present:'حاضر', absent:'غائب', leave:'إجازة', off:'راحة',
+  itemName:'اسم المادة', category:'الصنف', food:'مواد غذائية', cleaningMaterials:'مواد تنظيف', meat:'لحوم', vegetables:'خضروات', dryGoods:'مواد جافة', other:'أخرى', quantity:'الكمية', unit:'وحدة القياس', alertLevel:'حد التنبيه',
+  mealType:'نوع الوجبة', breakfast:'فطور', lunch:'غداء', dinner:'عشاء', extraMeal:'وجبة إضافية', date:'التاريخ', mealCount:'عدد الوجبات', notes:'ملاحظات',
+  employeeName:'اسم الموظف', pieces:'عدد القطع', status:'الحالة', received:'استلام', washing:'قيد الغسيل', ready:'جاهز للتسليم', delivered:'تم التسليم',
+  area:'الموقع / المنطقة', taskDescription:'وصف المهمة', responsible:'المسؤول', open:'مفتوحة', inProgress:'قيد التنفيذ', completed:'مكتملة',
+  noteType:'نوع الملاحظة', positive:'إيجابية', unsafeAct:'غير آمنة', unsafeCondition:'حالة غير آمنة', corrective:'إجراء تصحيحي', details:'التفاصيل', actionTaken:'الإجراء المتخذ',
+  countUnit:'وجبة', localMode:'● وضع محلي', online:'● متصل', offline:'● وضع محلي'
+ },
+ en: {
+  subtitle:'Drilling Site Services Management | Version 1', dashboard:'Dashboard', registeredEmployees:'Registered Employees', stockItems:'Inventory Items', todayMeals:'Today’s Meals', openTasks:'Open Tasks', sections:'Modules',
+  employeesAttendance:'Employees & Attendance', employeesDesc:'Names, attendance, absence and leave', inventory:'Inventory', inventoryDesc:'Stock balances, receiving and issuing', meals:'Meals', mealsDesc:'Meal counts and consumption', laundry:'Laundry', laundryDesc:'Clothing intake, washing and delivery', cleaningTasks:'Housekeeping & Tasks', cleaningDesc:'Daily tasks and completion status', safety:'Safety & Observations', safetyDesc:'Stop Cards and observations', reportsBackup:'Reports & Backup', reportsDesc:'Export data and save a backup',
+  localNotice:'Notice: Data is stored on this device only. Back up regularly and do not clear browser data before exporting a backup.', home:'Home', employees:'Employees', reports:'Reports', addEmployee:'+ Add Employee', addStock:'+ Add Item', addMeal:'+ Add Meal', addLaundry:'+ Add Laundry Record', addTask:'+ Add Task', addSafety:'+ Add Observation',
+  employeeTitle:'Employees & Attendance', inventoryTitle:'Inventory Management', mealsTitle:'Meal Log', laundryTitle:'Laundry', cleaningTitle:'Housekeeping & Tasks', safetyTitle:'Safety & Observations', reportsTitle:'Reports & Backup',
+  backupInfo:'Export all your data or restore a previous backup on this device.', backup:'Export JSON Backup', restore:'Restore Backup', csv:'Export CSV Summary', print:'Print Report', summary:'Data Summary',
+  noEmployees:'No employees yet. Add your first record to get started.', noStock:'No inventory items recorded.', noMeals:'No meals recorded.', noLaundry:'No laundry records.', noTasks:'No tasks recorded.', noSafety:'No safety observations recorded.',
+  add:'Add', close:'Close', save:'Save', cancel:'Cancel', deleteConfirm:'Delete this record?', invalidFile:'Invalid file', restored:'Backup restored successfully',
+  employee:'Employee', stock:'Inventory Item', meal:'Meal', laundryRecord:'Laundry Record', task:'Task', safetyNote:'Safety Observation',
+  name:'Employee Name', job:'Job Title', phone:'Phone Number', todayStatus:'Today’s Status', present:'Present', absent:'Absent', leave:'Leave', off:'Off',
+  itemName:'Item Name', category:'Category', food:'Food Supplies', cleaningMaterials:'Cleaning Supplies', meat:'Meat', vegetables:'Vegetables', dryGoods:'Dry Goods', other:'Other', quantity:'Quantity', unit:'Unit', alertLevel:'Low Stock Alert',
+  mealType:'Meal Type', breakfast:'Breakfast', lunch:'Lunch', dinner:'Dinner', extraMeal:'Extra Meal', date:'Date', mealCount:'Meal Count', notes:'Notes',
+  employeeName:'Employee Name', pieces:'Number of Pieces', status:'Status', received:'Received', washing:'Washing', ready:'Ready for Delivery', delivered:'Delivered',
+  area:'Location / Area', taskDescription:'Task Description', responsible:'Assigned To', open:'Open', inProgress:'In Progress', completed:'Completed',
+  noteType:'Observation Type', positive:'Positive', unsafeAct:'Unsafe Act', unsafeCondition:'Unsafe Condition', corrective:'Corrective Action', details:'Details', actionTaken:'Action Taken',
+  countUnit:'meals', localMode:'● Local Mode', online:'● Online', offline:'● Offline'
+ }
+};
+function tr(k){return (translations[currentLang]&&translations[currentLang][k])||k}
+function applyLanguage(){
+ document.documentElement.lang=currentLang;document.documentElement.dir=currentLang==='ar'?'rtl':'ltr';
+ document.getElementById('langBtn').textContent=currentLang==='ar'?'English':'العربية';
+ document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n');el.textContent=tr(k)});
+ const sectionTitles={employees:'employeeTitle',inventory:'inventoryTitle',meals:'mealsTitle',laundry:'laundryTitle',cleaning:'cleaningTitle',safety:'safetyTitle',reports:'reportsTitle'};
+ Object.entries(sectionTitles).forEach(([id,k])=>{const h=document.querySelector('#'+id+' .toolbar h2')||document.querySelector('#'+id+' > h2');if(h)h.textContent=tr(k)});
+ const addButtons={employees:'addEmployee',inventory:'addStock',meals:'addMeal',laundry:'addLaundry',cleaning:'addTask',safety:'addSafety'};
+ Object.entries(addButtons).forEach(([id,k])=>{const b=document.querySelector('#'+id+' .toolbar button');if(b)b.textContent=tr(k)});
+ const reportCard=document.querySelector('#reports .card p');if(reportCard)reportCard.textContent=tr('backupInfo');
+ const reportButtons=document.querySelectorAll('#reports .card button');if(reportButtons.length>=4){reportButtons[0].textContent=tr('backup');reportButtons[1].textContent=tr('restore');reportButtons[2].textContent=tr('csv');reportButtons[3].textContent=tr('print')}
+ const reportH=document.querySelector('#reports .card h3');if(reportH)reportH.textContent=tr('summary');
+ render();
+}
+function toggleLanguage(){currentLang=currentLang==='ar'?'en':'ar';localStorage.setItem('drillingCBLang',currentLang);applyLanguage()}
+
+const keys={employee:'employees',stock:'stock',meal:'meals',laundry:'laundry',task:'tasks',safety:'safety'};
+const labels={employee:'موظف',stock:'مادة مخزنية',meal:'وجبة',laundry:'حركة لوندري',task:'مهمة',safety:'ملاحظة سلامة'};
+let db={employees:[],stock:[],meals:[],laundry:[],tasks:[],safety:[]};
+function load(){try{const x=JSON.parse(localStorage.getItem('drillingCBM')||'{}');Object.keys(db).forEach(k=>db[k]=Array.isArray(x[k])?x[k]:[])}catch(e){}render()}
+function persist(){localStorage.setItem('drillingCBM',JSON.stringify(db));render()}
+function show(id){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function today(){return new Date().toISOString().slice(0,10)}
+function field(name,label,type='text',required=true,opts=[]){return `<div class="${type==='textarea'?'full':''}"><label>${label}</label>${type==='textarea'?`<textarea name="${name}" rows="3" ${required?'required':''}></textarea>`:type==='select'?`<select name="${name}" ${required?'required':''}>${opts.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input name="${name}" type="${type}" ${required?'required':''} ${type==='date'?'value="'+today()+'"':''}></div>`}}
+function openForm(type){document.getElementById('entryForm').dataset.type=type;let f='';
+ const opts=(...keys)=>keys.map(k=>tr(k));
+ if(type==='employee')f=field('name',tr('name'))+field('job',tr('job'))+field('phone',tr('phone'),'tel',false)+field('status',tr('todayStatus'),'select',true,opts('present','absent','leave','off'));
+ if(type==='stock')f=field('name',tr('itemName'))+field('category',tr('category'),'select',true,opts('food','cleaningMaterials','meat','vegetables','dryGoods','other'))+field('qty',tr('quantity'),'number')+field('unit',tr('unit'))+field('min',tr('alertLevel'),'number',false);
+ if(type==='meal')f=field('meal',tr('mealType'),'select',true,opts('breakfast','lunch','dinner','extraMeal'))+field('date',tr('date'),'date')+field('count',tr('mealCount'),'number')+field('notes',tr('notes'),'textarea',false);
+ if(type==='laundry')f=field('employee',tr('employeeName'))+field('qty',tr('pieces'),'number')+field('status',tr('status'),'select',true,opts('received','washing','ready','delivered'))+field('date',tr('date'),'date');
+ if(type==='task')f=field('area',tr('area'))+field('task',tr('taskDescription'))+field('assigned',tr('responsible'))+field('status',tr('status'),'select',true,opts('open','inProgress','completed'))+field('date',tr('date'),'date');
+ if(type==='safety')f=field('type',tr('noteType'),'select',true,opts('positive','unsafeAct','unsafeCondition','corrective'))+field('area',tr('area'))+field('details',tr('details'),'textarea')+field('action',tr('actionTaken'),'textarea',false)+field('date',tr('date'),'date');
+ const labelKey={employee:'employee',stock:'stock',meal:'meal',laundry:'laundryRecord',task:'task',safety:'safetyNote'};
+ document.getElementById('formTitle').textContent=tr('add')+' '+tr(labelKey[type]);document.getElementById('formFields').innerHTML=f;
+ document.getElementById('formFields').querySelectorAll('select').forEach(sel=>{sel.dataset.translated='1'});
+ document.getElementById('modal').classList.add('show')}
+function closeForm(){document.getElementById('modal').classList.remove('show')}
+function saveEntry(e){e.preventDefault();const type=e.target.dataset.type;const data=Object.fromEntries(new FormData(e.target).entries());data.id=Date.now();data.created=today();db[keys[type]].unshift(data);persist();closeForm();e.target.reset()}
+function removeItem(key,id){if(confirm(tr('deleteConfirm'))){db[key]=db[key].filter(x=>x.id!==id);persist()}}
+function markEmployee(id,status){const x=db.employees.find(x=>x.id===id);if(x){x.status=status;persist()}}
+function item(title,sub,right,del){return `<div class="item"><div><strong>${esc(title||'—')}</strong><small>${esc(sub||'')}</small></div><div style="display:flex;align-items:center;gap:7px"><span class="pill">${esc(right||'')}</span><button class="danger" style="padding:6px 9px" onclick="${del}">حذف</button></div></div>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ document.getElementById('empCount').textContent=db.employees.length;
+ document.getElementById('stockCount').textContent=db.stock.length;
+ document.getElementById('mealCount').textContent=db.meals.filter(x=>x.date===today()).reduce((a,x)=>a+(+x.count||0),0);
+ document.getElementById('taskCount').textContent=db.tasks.filter(x=>x.status!=='مكتملة').length;
+ document.getElementById('employeeList').innerHTML=db.employees.length?db.employees.map(x=>`<div class="item"><div><strong>${esc(x.name)}</strong><small>${esc(x.job)} ${x.phone?'• '+esc(x.phone):''}</small></div><div style="display:flex;gap:5px;align-items:center"><select style="width:auto;padding:6px;font-size:11px" onchange="markEmployee(${x.id},this.value)">${['حاضر','غائب','إجازة','راحة'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="danger" style="padding:6px" onclick="removeItem('employees',${x.id})">×</button></div></div>`).join(''):`<div class="empty">${tr('noEmployees')}</div>`;
+ document.getElementById('stockList').innerHTML=db.stock.length?db.stock.map(x=>item(x.name,x.category+' • حد التنبيه: '+(x.min||'—'),x.qty+' '+x.unit,`removeItem('stock',${x.id})`)).join(''):`<div class="empty">${tr('noStock')}</div>`;
+ document.getElementById('mealList').innerHTML=db.meals.length?db.meals.map(x=>item(x.meal,x.date+' • '+(x.notes||''),x.count+' وجبة',`removeItem('meals',${x.id})`)).join(''):`<div class="empty">${tr('noMeals')}</div>`;
+ document.getElementById('laundryList').innerHTML=db.laundry.length?db.laundry.map(x=>item(x.employee,x.date+' • '+x.qty+' قطعة',x.status,`removeItem('laundry',${x.id})`)).join(''):`<div class="empty">${tr('noLaundry')}</div>`;
+ document.getElementById('taskList').innerHTML=db.tasks.length?db.tasks.map(x=>item(x.area,x.task+' • '+x.assigned,x.status,`removeItem('tasks',${x.id})`)).join(''):`<div class="empty">${tr('noTasks')}</div>`;
+ document.getElementById('safetyList').innerHTML=db.safety.length?db.safety.map(x=>item(x.type,x.area+' • '+x.details,x.date,`removeItem('safety',${x.id})`)).join(''):`<div class="empty">${tr('noSafety')}</div>`;
+ document.getElementById('reportSummary').innerHTML=`الموظفون: ${db.employees.length}<br>المواد: ${db.stock.length}<br>سجلات الوجبات: ${db.meals.length}<br>حركات اللوندري: ${db.laundry.length}<br>المهام: ${db.tasks.length}<br>ملاحظات السلامة: ${db.safety.length}`;
+}
+function download(name,content,type){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function backup(){download('Drilling-CB-Backup-'+today()+'.json',JSON.stringify(db,null,2),'application/json')}
+function restore(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);Object.keys(db).forEach(k=>db[k]=Array.isArray(x[k])?x[k]:[]);persist();alert(tr('restored'))}catch(err){alert(tr('invalidFile'))}};r.readAsText(f)}
+function exportCSV(){let rows=[['القسم','العدد'],['الموظفون',db.employees.length],['مواد المخزن',db.stock.length],['سجلات الوجبات',db.meals.length],['حركات اللوندري',db.laundry.length],['المهام',db.tasks.length],['ملاحظات السلامة',db.safety.length]];download('Drilling-CB-Summary.csv','\ufeff'+rows.map(r=>r.join(',')).join('\n'),'text/csv;charset=utf-8')}
+window.addEventListener('online',()=>document.getElementById('net').textContent=tr('online'));window.addEventListener('offline',()=>document.getElementById('net').textContent=tr('offline'));
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+load();applyLanguage();
+</script>
+</body></html>

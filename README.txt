@@ -1,24 +1,21 @@
-# Drilling C.B Management — الإصدار الأول
+Drilling C.B Management - Version 2
 
-## ما الذي يعمل الآن؟
-- لوحة رئيسية وإحصاءات أولية.
-- سجل الموظفين وتغيير حالة الحضور (حاضر/غائب/إجازة/راحة).
-- سجل المواد المخزنية والكميات وحد التنبيه (التنبيه بصرياً يحتاج تطويراً لاحقاً).
-- تسجيل أعداد الوجبات حسب التاريخ.
-- متابعة حركات اللوندري.
-- مهام النظافة ومتابعة حالتها.
-- ملاحظات السلامة وStop Cards.
-- تصدير نسخة احتياطية JSON واستعادتها، وملخص CSV والطباعة.
+Features:
+- Arabic / English interface
+- Employee records and date-based daily attendance
+- Inventory quantities, low-stock alerts, receiving and issuing movements
+- Meal records and daily meal totals
+- Laundry tracking
+- Housekeeping task tracking
+- Safety observations / Stop Cards
+- JSON backup and restore, CSV summary, print view
+- Local-first storage and PWA offline cache
 
-## التشغيل السريع
-افتح `index.html` في متصفح حديث على الكمبيوتر أو الهاتف. ستعمل الوظائف الأساسية محلياً، وتُحفظ البيانات في تخزين المتصفح على نفس الجهاز.
+Run locally:
+Open index.html in a modern browser. Core records use browser localStorage.
 
-## التثبيت كتطبيق والعمل دون إنترنت
-للتثبيت كتطبيق PWA مع تخزين ملفات التطبيق للعمل دون اتصال، ارفع محتويات المجلد إلى استضافة HTTPS مرة واحدة، ثم افتح الرابط في Chrome واختر «إضافة إلى الشاشة الرئيسية». بعد أول تحميل ناجح يمكن فتحه دون إنترنت. فتح الملف مباشرة لا يفعّل Service Worker، لكن التطبيق الأساسي يعمل محلياً.
+Install for offline PWA use:
+Serve the folder over HTTPS, open it in Chrome, then choose Add to Home screen. A service worker cannot be installed from a file:// URL.
 
-## تنبيه مهم
-هذه نسخة أولية محلية لمستخدم واحد؛ لا توجد مزامنة بين الأجهزة أو حسابات دخول أو تشفير مخصص. لا تضع بيانات حساسة أو كلمات مرور أو معلومات شخصية شديدة الحساسية. خذ نسخة JSON احتياطية بانتظام، واحتفظ بها في مكان آمن.
-
-
-## اللغة
-يوجد زر أعلى الشاشة للتبديل بين العربية والإنجليزية. يتم حفظ اختيار اللغة على الجهاز.
+Important:
+Data is stored only in the current browser on the current device. It is not synchronized or encrypted. Export JSON backups regularly. This version is a single-user local tool, not a multi-user server system.

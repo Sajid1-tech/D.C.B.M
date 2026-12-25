@@ -1,13 +1,17 @@
 
 const DB_NAME = "DrillingCBManagement";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORES = {
-  rigs: [["by_code", "rig_code", { unique: true }]],
+  rigs: [
+    ["by_code", "rig_code"],
+    ["by_status", "status"]
+  ],
 
   employees: [
-    ["by_code", "employee_code", { unique: true }],
-    ["by_status", "status"]
+    ["by_code", "employee_code"],
+    ["by_status", "status"],
+    ["by_name_ar", "full_name_ar"]
   ],
 
   employeeAssignments: [
@@ -17,58 +21,92 @@ const STORES = {
   ],
 
   attendanceSessions: [
-    ["by_rig_date", ["rig_id", "attendance_date"], { unique: true }]
+    ["by_rig", "rig_id"],
+    ["by_date", "attendance_date"],
+    ["by_rig_date", ["rig_id", "attendance_date"]],
+    ["by_status", "status"]
   ],
 
   attendanceRecords: [
-    ["by_session_employee", ["session_id", "employee_id"], { unique: true }],
-    ["by_employee", "employee_id"]
+    ["by_session_employee", ["session_id", "employee_id"]],
+    ["by_employee", "employee_id"],
+    ["by_session", "session_id"]
+  ],
+
+  attendanceCorrections: [
+    ["by_session", "session_id"],
+    ["by_record", "original_record_id"],
+    ["by_employee", "employee_id"],
+    ["by_created", "created_at"]
   ],
 
   leaveRecords: [
     ["by_employee", "employee_id"],
-    ["by_dates", ["start_date", "end_date"]]
+    ["by_rig", "rig_id"],
+    ["by_status", "status"],
+    ["by_date", "start_date"]
   ],
 
   leaveBalances: [
-    ["by_employee", "employee_id", { unique: true }]
+    ["by_employee", "employee_id"],
+    ["by_year", "year"]
+  ],
+
+  users: [
+    ["by_username", "username"]
+  ],
+
+  auditLogs: [
+    ["by_user", "user_id"],
+    ["by_action", "action"],
+    ["by_entity", "entity_type"],
+    ["by_created", "created_at"]
   ],
 
   warehouses: [
-    ["by_rig", "rig_id"]
+    ["by_rig", "rig_id"],
+    ["by_code", "warehouse_code"],
+    ["by_status", "status"]
   ],
 
   categories: [
-    ["by_rig", "rig_id"]
+    ["by_rig", "rig_id"],
+    ["by_name", "name"]
   ],
 
   units: [
-    ["by_name", "unit_name"]
+    ["by_name", "name"]
   ],
 
   items: [
     ["by_rig", "rig_id"],
     ["by_category", "category_id"],
-    ["by_code", ["rig_id", "item_code"], { unique: true }]
+    ["by_code", "item_code"],
+    ["by_status", "status"]
   ],
 
   suppliers: [
-    ["by_name", "supplier_name"]
+    ["by_name", "name"],
+    ["by_status", "status"]
   ],
 
   purchaseRequests: [
     ["by_rig", "rig_id"],
-    ["by_status", "status"]
+    ["by_status", "status"],
+    ["by_date", "request_date"]
   ],
 
   purchaseOrders: [
+    ["by_rig", "rig_id"],
     ["by_supplier", "supplier_id"],
-    ["by_rig", "rig_id"]
+    ["by_status", "status"]
   ],
 
   goodsReceipts: [
     ["by_rig", "rig_id"],
-    ["by_date", "receipt_date"]
+    ["by_supplier", "supplier_id"],
+    ["by_date", "receipt_date"],
+    ["by_status", "status"]
   ],
 
   goodsReceiptItems: [
@@ -77,29 +115,35 @@ const STORES = {
   ],
 
   qualityInspections: [
-    ["by_receipt_item", "receipt_item_id"]
+    ["by_receipt_item", "receipt_item_id"],
+    ["by_item", "item_id"],
+    ["by_status", "status"]
   ],
 
   stockBatches: [
     ["by_item", "item_id"],
-    ["by_expiry", "expiry_date"],
-    ["by_warehouse", "warehouse_id"]
+    ["by_warehouse", "warehouse_id"],
+    ["by_expiry", "expiry_date"]
   ],
 
   stockBalances: [
-    ["by_item_warehouse", ["item_id", "warehouse_id"], { unique: true }]
+    ["by_item", "item_id"],
+    ["by_warehouse", "warehouse_id"]
   ],
 
   stockMovements: [
     ["by_rig", "rig_id"],
     ["by_item", "item_id"],
-    ["by_date", "movement_date"]
+    ["by_warehouse", "warehouse_id"],
+    ["by_date", "movement_date"],
+    ["by_type", "movement_type"]
   ],
 
   stockIssues: [
     ["by_rig", "rig_id"],
+    ["by_warehouse", "warehouse_id"],
     ["by_date", "issue_date"],
-    ["by_destination", "destination_id"]
+    ["by_status", "status"]
   ],
 
   stockIssueItems: [
@@ -109,7 +153,9 @@ const STORES = {
 
   stocktakingSessions: [
     ["by_rig", "rig_id"],
-    ["by_month", "period"]
+    ["by_warehouse", "warehouse_id"],
+    ["by_date", "count_date"],
+    ["by_status", "status"]
   ],
 
   stocktakingLines: [
@@ -118,11 +164,11 @@ const STORES = {
   ],
 
   menuItems: [
-    ["by_rig_kitchen", ["rig_id", "kitchen_id"]]
+    ["by_rig", "rig_id"],
+    ["by_status", "status"]
   ],
 
   recipes: [
-    ["by_rig_kitchen", ["rig_id", "kitchen_id"]],
     ["by_menu_item", "menu_item_id"]
   ],
 
@@ -131,62 +177,65 @@ const STORES = {
   ],
 
   meals: [
-    ["by_rig_date", ["rig_id", "meal_date"]],
-    ["by_kitchen", "kitchen_id"]
+    ["by_rig", "rig_id"],
+    ["by_date", "meal_date"],
+    ["by_type", "meal_type"]
   ],
 
   mealItems: [
     ["by_meal", "meal_id"],
-    ["by_menu_item", "menu_item_id"]
+    ["by_item", "item_id"]
   ],
 
   leftoverRecords: [
-    ["by_meal", "meal_id"]
+    ["by_rig", "rig_id"],
+    ["by_date", "record_date"]
   ],
 
   cleaningAreas: [
-    ["by_rig", "rig_id"]
+    ["by_rig", "rig_id"],
+    ["by_status", "status"]
   ],
 
   cleaningTasks: [
-    ["by_rig", "rig_id"],
     ["by_area", "area_id"],
+    ["by_rig", "rig_id"],
     ["by_status", "status"]
   ],
 
   cleaningExecutions: [
     ["by_task", "task_id"],
-    ["by_date", "execution_date"]
+    ["by_date", "execution_date"],
+    ["by_employee", "employee_id"]
   ],
 
   housekeepingInspections: [
     ["by_rig", "rig_id"],
-    ["by_date", "inspection_date"]
-  ],
-
-  correctiveActions: [
-    ["by_inspection", "inspection_id"],
+    ["by_date", "inspection_date"],
     ["by_status", "status"]
   ],
 
+  correctiveActions: [
+    ["by_rig", "rig_id"],
+    ["by_status", "status"],
+    ["by_inspection", "inspection_id"]
+  ],
+
   laundryRecords: [
-    ["by_rig_date", ["rig_id", "record_date"]]
+    ["by_rig", "rig_id"],
+    ["by_date", "record_date"],
+    ["by_status", "status"]
   ],
 
   maintenanceTickets: [
     ["by_rig", "rig_id"],
     ["by_status", "status"],
-    ["by_priority", "priority"]
+    ["by_priority", "priority"],
+    ["by_date", "created_at"]
   ],
 
   attachments: [
-    ["by_parent", ["parent_type", "parent_id"]]
-  ],
-
-  auditLogs: [
-    ["by_rig", "rig_id"],
-    ["by_date", "created_at"],
-    ["by_record", ["table_name", "record_id"]]
+    ["by_entity", ["entity_type", "entity_id"]]
   ],
 
   syncQueue: [
@@ -195,23 +244,25 @@ const STORES = {
   ],
 
   appSettings: [
-    ["by_key", "key", { unique: true }]
+    ["by_key", "key"]
   ]
 };
 
 let databasePromise = null;
 
 function openDatabase() {
-  if (databasePromise) return databasePromise;
+  if (databasePromise) {
+    return databasePromise;
+  }
 
   databasePromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onupgradeneeded = event => {
       const db = event.target.result;
-      const tx = event.target.transaction;
+      const transaction = event.target.transaction;
 
-      for (const [storeName, indexes] of Object.entries(STORES)) {
+      Object.entries(STORES).forEach(([storeName, indexes]) => {
         let store;
 
         if (!db.objectStoreNames.contains(storeName)) {
@@ -219,18 +270,29 @@ function openDatabase() {
             keyPath: "id"
           });
         } else {
-          store = tx.objectStore(storeName);
+          store = transaction.objectStore(storeName);
         }
 
-        for (const [name, keyPath, options = {}] of indexes) {
-          if (!store.indexNames.contains(name)) {
-            store.createIndex(name, keyPath, options);
+        indexes.forEach(([indexName, keyPath]) => {
+          if (!store.indexNames.contains(indexName)) {
+            store.createIndex(indexName, keyPath, {
+              unique: false
+            });
           }
-        }
-      }
+        });
+      });
     };
 
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+
+      db.onversionchange = () => {
+        db.close();
+        databasePromise = null;
+      };
+
+      resolve(db);
+    };
 
     request.onerror = () => {
       databasePromise = null;
@@ -238,59 +300,69 @@ function openDatabase() {
     };
 
     request.onblocked = () => {
-      console.warn("Database upgrade is blocked by another open tab.");
+      console.warn(
+        "Database upgrade is blocked. Close other open application tabs."
+      );
     };
   });
 
   return databasePromise;
 }
 
-async function dbTransaction(storeNames, mode, callback) {
+function createId() {
+  if (crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return (
+    Date.now().toString(36) +
+    Math.random().toString(36).slice(2)
+  );
+}
+
+async function dbAdd(storeName, data) {
   const db = await openDatabase();
 
+  const record = {
+    ...data,
+    id: data.id || createId(),
+    created_at: data.created_at || new Date().toISOString()
+  };
+
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeNames, mode);
-    let result;
+    const tx = db.transaction(storeName, "readwrite");
+    const request = tx.objectStore(storeName).add(record);
 
-    try {
-      result = callback(tx);
-    } catch (error) {
-      tx.abort();
-      reject(error);
-      return;
-    }
+    request.onsuccess = () => resolve(record);
 
-    tx.oncomplete = () => resolve(result);
-    tx.onerror = () => reject(tx.error);
+    request.onerror = () => reject(request.error);
+
     tx.onabort = () => reject(
       tx.error || new Error("Database transaction aborted")
     );
   });
 }
 
-async function dbAdd(storeName, record) {
-  return dbTransaction(storeName, "readwrite", tx => {
-    const data = {
-      ...record,
-      id: record.id || crypto.randomUUID(),
-      created_at: record.created_at || new Date().toISOString()
-    };
+async function dbPut(storeName, data) {
+  const db = await openDatabase();
 
-    tx.objectStore(storeName).add(data);
-    return data;
-  });
-}
+  const record = {
+    ...data,
+    id: data.id || createId(),
+    updated_at: new Date().toISOString()
+  };
 
-async function dbPut(storeName, record) {
-  return dbTransaction(storeName, "readwrite", tx => {
-    const data = {
-      ...record,
-      id: record.id || crypto.randomUUID(),
-      updated_at: new Date().toISOString()
-    };
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    const request = tx.objectStore(storeName).put(record);
 
-    tx.objectStore(storeName).put(data);
-    return data;
+    request.onsuccess = () => resolve(record);
+
+    request.onerror = () => reject(request.error);
+
+    tx.onabort = () => reject(
+      tx.error || new Error("Database transaction aborted")
+    );
   });
 }
 
@@ -298,10 +370,8 @@ async function dbGet(storeName, id) {
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
-    const request = db
-      .transaction(storeName, "readonly")
-      .objectStore(storeName)
-      .get(id);
+    const tx = db.transaction(storeName, "readonly");
+    const request = tx.objectStore(storeName).get(id);
 
     request.onsuccess = () => resolve(request.result || null);
     request.onerror = () => reject(request.error);
@@ -312,12 +382,10 @@ async function dbGetAll(storeName) {
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
-    const request = db
-      .transaction(storeName, "readonly")
-      .objectStore(storeName)
-      .getAll();
+    const tx = db.transaction(storeName, "readonly");
+    const request = tx.objectStore(storeName).getAll();
 
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => resolve(request.result || []);
     request.onerror = () => reject(request.error);
   });
 }
@@ -326,21 +394,33 @@ async function dbGetByIndex(storeName, indexName, value) {
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
-    const request = db
-      .transaction(storeName, "readonly")
-      .objectStore(storeName)
-      .index(indexName)
-      .getAll(value);
+    const tx = db.transaction(storeName, "readonly");
+    const store = tx.objectStore(storeName);
 
-    request.onsuccess = () => resolve(request.result);
+    if (!store.indexNames.contains(indexName)) {
+      reject(new Error(
+        "Index not found: " + storeName + "." + indexName
+      ));
+      return;
+    }
+
+    const request = store.index(indexName).getAll(value);
+
+    request.onsuccess = () => resolve(request.result || []);
     request.onerror = () => reject(request.error);
   });
 }
 
 async function dbDelete(storeName, id) {
-  return dbTransaction(storeName, "readwrite", tx => {
-    tx.objectStore(storeName).delete(id);
-    return true;
+  const db = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    const request = tx.objectStore(storeName).delete(id);
+
+    request.onsuccess = () => resolve(true);
+    request.onerror = () => reject(request.error);
+    tx.onabort = () => reject(tx.error);
   });
 }
 
@@ -348,17 +428,44 @@ async function dbCount(storeName) {
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
-    const request = db
-      .transaction(storeName, "readonly")
-      .objectStore(storeName)
-      .count();
+    const tx = db.transaction(storeName, "readonly");
+    const request = tx.objectStore(storeName).count();
 
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-// Initialize database
+async function dbTransaction(storeNames, mode, callback) {
+  const db = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeNames, mode);
+
+    let result;
+
+    tx.oncomplete = () => resolve(result);
+
+    tx.onerror = () => reject(
+      tx.error || new Error("Transaction failed")
+    );
+
+    tx.onabort = () => reject(
+      tx.error || new Error("Transaction aborted")
+    );
+
+    try {
+      result = callback(tx);
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch (_) {}
+
+      reject(error);
+    }
+  });
+}
+
 window.DCBDatabase = {
   open: openDatabase,
   add: dbAdd,

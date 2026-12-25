@@ -1,1 +1,49 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DCBM Database Test</title>
+</head>
+<body>
+
+    <h2>Drilling C.B Management</h2>
+    <p id="status">Testing database...</p>
+
+    <script src="./db.js"></script>
+
+    <script>
+        async function testDatabase() {
+            const status = document.getElementById("status");
+
+            try {
+                if (!window.DCBDatabase) {
+                    throw new Error("db.js was not loaded");
+                }
+
+                await window.DCBDatabase.open();
+
+                await window.DCBDatabase.add("rigs", {
+                    rig_code: "TEST-24",
+                    rig_name: "Test Rig",
+                    status: "ACTIVE"
+                });
+
+                const rigs = await window.DCBDatabase.getAll("rigs");
+
+                status.textContent =
+                    "SUCCESS: Database working. Rigs: " + rigs.length;
+
+            } catch (error) {
+                status.textContent = "ERROR: " + error.message;
+                console.error(error);
+            }
+        }
+
+        testDatabase();
+    </script>
+
+</body>
+</html>

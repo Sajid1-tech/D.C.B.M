@@ -1,4 +1,5 @@
-const CACHE_NAME = 'drilling-cb-v3';
+
+const CACHE_NAME = 'drilling-cb-v4';
 const APP_SCOPE = self.registration.scope;
 const APP_URL = new URL(APP_SCOPE);
 const INDEX_URL = new URL('index.html', APP_URL).href;
@@ -75,10 +76,6 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-
-    if (cached) return cached;
-
     try {
       const response = await fetch(request);
 
@@ -89,10 +86,13 @@ self.addEventListener('fetch', event => {
 
       return response;
     } catch (_) {
-      return new Response('', {
-        status: 504,
-        statusText: 'Offline'
-      });
+      return (
+        await caches.match(request) ||
+        new Response('', {
+          status: 504,
+          statusText: 'Offline'
+        })
+      );
     }
   })());
 });

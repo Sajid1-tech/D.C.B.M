@@ -1,1 +1,306 @@
 
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Management | DCBM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f8;color:#263445;font-family:Arial,sans-serif}
+header{background:#172b46;color:white;padding:22px}
+main{max-width:900px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px}
+input,select,button{font:inherit;padding:12px;border-radius:7px}
+input,select{width:100%;border:1px solid #ccd4df;margin:7px 0 13px;background:white}
+button{border:0;background:#1e6091;color:white;cursor:pointer;margin:3px}
+.secondary{background:#68788b}
+.danger{background:#b83b3b}
+.employee{border:1px solid #e1e6ec;padding:15px;border-radius:9px;margin:10px 0}
+.status{color:#25845c;font-weight:bold}
+.inactive{color:#b83b3b;font-weight:bold}
+#message{font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Drilling C.B Management</h2>
+<div>Employee Management | إدارة الموظفين</div>
+</header>
+
+<main>
+<div class="card">
+<h3>إضافة / تعديل موظف</h3>
+
+<label>الرقم الوظيفي</label>
+<input id="employeeCode" placeholder="EMP-001">
+
+<label>الاسم بالعربية</label>
+<input id="nameAr" placeholder="الاسم الكامل">
+
+<label>الاسم بالإنجليزية</label>
+<input id="nameEn" placeholder="Full Name">
+
+<label>المسمى الوظيفي</label>
+<input id="jobTitle" placeholder="Cook / Cleaner / Camp Boss">
+
+<label>رقم الهاتف</label>
+<input id="phone" type="tel">
+
+<label>تاريخ التعيين</label>
+<input id="hireDate" type="date">
+
+<label>موقع الحفر</label>
+<select id="rigSelect"></select>
+
+<input type="hidden" id="editId">
+
+<button onclick="saveEmployee()">حفظ الموظف</button>
+<button class="secondary" onclick="resetForm()">إلغاء</button>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h3>البحث عن موظف</h3>
+<input id="search" placeholder="الاسم أو الرقم الوظيفي..." oninput="renderEmployees()">
+</div>
+
+<div class="card">
+<h3>قائمة الموظفين</h3>
+<div id="employeeList">جاري التحميل...</div>
+</div>
+</main>
+
+<script src="./db.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+
+async function loadRigs(){
+ const rigs=await DCBDatabase.getAll("rigs");
+ $("rigSelect").innerHTML='<option value="">اختر الموقع</option>';
+
+ rigs.filter(r=>r.status==="ACTIVE").forEach(r=>{
+  const op=document.createElement("option");
+  op.value=r.id;
+  op.textContent=r.rig_code+" - "+r.rig_name;
+  $("rigSelect").appendChild(op);
+ });
+}
+
+async function saveEmployee(){
+ const code=$("employeeCode").value.trim().toUpperCase();
+ const nameAr=$("nameAr").value.trim();
+ const nameEn=$("nameEn").value.trim();
+ const job=$("jobTitle").value.trim();
+ const phone=$("phone").value.trim();
+ const hireDate=$("hireDate").value;
+ const rigId=$("rigSelect").value;
+ const editId=$("editId").value;
+
+ $("message").textContent="";
+
+ if(!code||!nameAr||!job||!rigId){
+  $("message").textContent="يرجى إدخال الحقول المطلوبة";
+  return;
+ }
+
+ try{
+  const employees=await DCBDatabase.getAll("employees");
+
+  if(employees.some(e=>e.employee_code.toUpperCase()===code&&e.id!==editId)){
+   throw new Error("الرقم الوظيفي موجود مسبقاً");
+  }
+
+  if(editId){
+   const old=await DCBDatabase.get("employees",editId);
+
+   await DCBDatabase.put("employees",{
+    ...old,
+    employee_code:code,
+    full_name_ar:nameAr,
+    full_name_en:nameEn,
+    job_title:job,
+    phone,
+    hire_date:hireDate
+   });
+
+   const assignments=await DCBDatabase.getByIndex(
+    "employeeAssignments","by_employee",editId
+   );
+
+   const current=assignments.find(a=>a.status==="ACTIVE");
+
+   if(!current||current.rig_id!==rigId){
+    if(current){
+     await DCBDatabase.put("employeeAssignments",{
+      ...current,
+      status:"ENDED",
+      end_date:new Date().toISOString().slice(0,10)
+     });
+    }
+
+    await DCBDatabase.add("employeeAssignments",{
+     employee_id:editId,
+     rig_id:rigId,
+     assignment_type:"PRIMARY",
+     start_date:new Date().toISOString().slice(0,10),
+     status:"ACTIVE"
+    });
+   }
+
+   $("message").textContent="تم تعديل الموظف بنجاح";
+
+  }else{
+   const employee=await DCBDatabase.add("employees",{
+    employee_code:code,
+    full_name_ar:nameAr,
+    full_name_en:nameEn,
+    job_title:job,
+    phone,
+    hire_date:hireDate,
+    status:"ACTIVE"
+   });
+
+   await DCBDatabase.add("employeeAssignments",{
+    employee_id:employee.id,
+    rig_id:rigId,
+    assignment_type:"PRIMARY",
+    start_date:new Date().toISOString().slice(0,10),
+    status:"ACTIVE"
+   });
+
+   $("message").textContent="تمت إضافة الموظف بنجاح";
+  }
+
+  resetForm(false);
+  await renderEmployees();
+
+ }catch(error){
+  $("message").textContent="خطأ: "+error.message;
+ }
+}
+
+async function renderEmployees(){
+ const search=$("search").value.trim().toLowerCase();
+ const list=$("employeeList");
+ list.innerHTML="";
+
+ try{
+  const employees=await DCBDatabase.getAll("employees");
+  const rigs=await DCBDatabase.getAll("rigs");
+
+  const filtered=employees.filter(e=>
+   (e.employee_code+" "+e.full_name_ar+" "+(e.full_name_en||"")+" "+e.job_title)
+   .toLowerCase().includes(search)
+  );
+
+  if(!filtered.length){
+   list.textContent="لا يوجد موظفون";
+   return;
+  }
+
+  for(const e of filtered){
+   const assignments=await DCBDatabase.getByIndex(
+    "employeeAssignments","by_employee",e.id
+   );
+
+   const current=assignments.find(a=>a.status==="ACTIVE");
+   const rig=rigs.find(r=>r.id===current?.rig_id);
+
+   const div=document.createElement("div");
+   div.className="employee";
+
+   const title=document.createElement("h3");
+   title.textContent=e.full_name_ar;
+
+   const info=document.createElement("p");
+   info.textContent="الرقم الوظيفي: "+e.employee_code;
+
+   const job=document.createElement("p");
+   job.textContent="الوظيفة: "+e.job_title;
+
+   const site=document.createElement("p");
+   site.textContent="الموقع: "+(rig?rig.rig_name:"غير محدد");
+
+   const phone=document.createElement("p");
+   phone.textContent="الهاتف: "+(e.phone||"-");
+
+   const status=document.createElement("p");
+   status.className=e.status==="ACTIVE"?"status":"inactive";
+   status.textContent=e.status==="ACTIVE"?"فعال":"غير فعال";
+
+   const edit=document.createElement("button");
+   edit.textContent="تعديل";
+   edit.onclick=()=>editEmployee(e.id);
+
+   const toggle=document.createElement("button");
+   toggle.className="secondary";
+   toggle.textContent=e.status==="ACTIVE"?"إيقاف":"تفعيل";
+   toggle.onclick=()=>toggleEmployee(e.id);
+
+   div.append(title,info,job,site,phone,status,edit,toggle);
+   list.appendChild(div);
+  }
+ }catch(error){
+  list.textContent="خطأ: "+error.message;
+ }
+}
+
+async function editEmployee(id){
+ const e=await DCBDatabase.get("employees",id);
+ if(!e)return;
+
+ $("employeeCode").value=e.employee_code;
+ $("nameAr").value=e.full_name_ar;
+ $("nameEn").value=e.full_name_en||"";
+ $("jobTitle").value=e.job_title||"";
+ $("phone").value=e.phone||"";
+ $("hireDate").value=e.hire_date||"";
+ $("editId").value=id;
+
+ const assignments=await DCBDatabase.getByIndex(
+  "employeeAssignments","by_employee",id
+ );
+ const current=assignments.find(a=>a.status==="ACTIVE");
+ $("rigSelect").value=current?.rig_id||"";
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function toggleEmployee(id){
+ const e=await DCBDatabase.get("employees",id);
+ if(!e)return;
+
+ if(!confirm("هل تريد تغيير حالة الموظف؟"))return;
+
+ await DCBDatabase.put("employees",{
+  ...e,
+  status:e.status==="ACTIVE"?"INACTIVE":"ACTIVE"
+ });
+
+ await renderEmployees();
+}
+
+function resetForm(clear=true){
+ ["employeeCode","nameAr","nameEn","jobTitle","phone","hireDate","editId"]
+ .forEach(id=>$(id).value="");
+ $("rigSelect").value="";
+ if(clear)$("message").textContent="";
+}
+
+async function init(){
+ try{
+  await DCBDatabase.open();
+  await loadRigs();
+  await renderEmployees();
+ }catch(error){
+  $("employeeList").textContent="فشل الاتصال: "+error.message;
+ }
+}
+
+init();
+</script>
+</body>
+</html>

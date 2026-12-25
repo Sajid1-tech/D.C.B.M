@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Log - Drilling C.B Management</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f5f8;
+  margin: 0;
+  padding: 15px;
+  color: #222;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+}
+
+h2 {
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  color: #666;
+  margin-bottom: 20px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+input, select, button {
+  padding: 11px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+input, select {
+  background: white;
+  flex: 1;
+  min-width: 140px;
+}
+
+button {
+  background: #173b65;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: .8;
+}
+
+.summary {
+  background: white;
+  padding: 14px;
+  border-radius: 9px;
+  margin-bottom: 15px;
+  box-shadow: 0 1px 4px #ddd;
+}
+
+.record {
+  background: white;
+  padding: 15px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px #ddd;
+  border-right: 4px solid #173b65;
+}
+
+.record-title {
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.record p {
+  margin: 7px 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: inline-block;
+  background: #e8eef6;
+  color: #173b65;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.empty {
+  background: white;
+  padding: 20px;
+  text-align: center;
+  border-radius: 9px;
+  color: #777;
+}
+
+#message {
+  margin: 12px 0;
+  color: #b42318;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>سجل التدقيق</h2>
+<div class="subtitle">Drilling C.B Management - Audit Log</div>
+
+<div class="toolbar">
+  <input
+    type="search"
+    id="search"
+    placeholder="ابحث في السجلات..."
+  >
+
+  <select id="actionFilter">
+    <option value="">جميع العمليات</option>
+    <option value="ATTENDANCE_DRAFT_SAVED">حفظ مسودة</option>
+    <option value="ATTENDANCE_APPROVED">اعتماد نهائي</option>
+    <option value="ATTENDANCE_CORRECTED">تصحيح حضور</option>
+  </select>
+
+  <button onclick="loadLogs()">تحديث السجلات</button>
+</div>
+
+<div class="summary" id="summary">
+  جاري تحميل السجلات...
+</div>
+
+<div id="message"></div>
+<div id="records"></div>
+
+</div>
+
+<script src="db.js"></script>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let allLogs = [];
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function actionName(action) {
+  const names = {
+    ATTENDANCE_DRAFT_SAVED: "حفظ مسودة الحضور",
+    ATTENDANCE_APPROVED: "اعتماد الحضور",
+    ATTENDANCE_CORRECTED: "تصحيح سجل الحضور"
+  };
+
+  return names[action] || action || "عملية غير معروفة";
+}
+
+function formatDate(value) {
+  if (!value) return "غير محدد";
+
+  const date = new Date(value);
+
+  if (isNaN(date.getTime())) {
+    return escapeHTML(value);
+  }
+
+  return date.toLocaleString("ar-IQ", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+}
+
+function renderLogs() {
+  const search = $("search").value.trim().toLowerCase();
+  const action = $("actionFilter").value;
+
+  const filtered = allLogs.filter(log => {
+    const text = [
+      log.actor,
+      log.action,
+      log.entity_type,
+      log.details,
+      log.user_id
+    ].join(" ").toLowerCase();
+
+    return text.includes(search) &&
+      (!action || log.action === action);
+  });
+
+  $("summary").textContent =
+    "إجمالي السجلات: " + allLogs.length +
+    " | نتائج البحث: " + filtered.length;
+
+  if (!filtered.length) {
+    $("records").innerHTML =
+      '<div class="empty">لا توجد سجلات مطابقة.</div>';
+    return;
+  }
+
+  $("records").innerHTML = filtered.map(log => `
+    <div class="record">
+
+      <div class="record-title">
+        ${escapeHTML(actionName(log.action))}
+      </div>
+
+      <p>
+        <strong>نوع العملية:</strong>
+        <span class="action">${escapeHTML(log.action)}</span>
+      </p>
+
+      <p>
+        <strong>المنفذ:</strong>
+        ${escapeHTML(log.actor || "غير محدد")}
+      </p>
+
+      <p>
+        <strong>نوع السجل:</strong>
+        ${escapeHTML(log.entity_type || "غير محدد")}
+      </p>
+
+      <p>
+        <strong>رقم السجل المرتبط:</strong>
+        ${escapeHTML(log.entity_id || "غير محدد")}
+      </p>
+
+      <p>
+        <strong>التفاصيل:</strong>
+        ${escapeHTML(log.details || "لا توجد تفاصيل")}
+      </p>
+
+      <p>
+        <strong>التاريخ والوقت:</strong>
+        ${formatDate(log.created_at)}
+      </p>
+
+    </div>
+  `).join("");
+}
+
+async function loadLogs() {
+  $("message").textContent = "";
+  $("records").innerHTML = "جاري تحميل السجلات...";
+
+  try {
+    await DCBDatabase.open();
+
+    allLogs = await DCBDatabase.getAll("auditLogs");
+
+    allLogs.sort((a, b) => {
+      return new Date(b.created_at).getTime() -
+             new Date(a.created_at).getTime();
+    });
+
+    renderLogs();
+
+  } catch (error) {
+    $("records").innerHTML = "";
+    $("message").textContent =
+      "فشل تحميل سجل التدقيق: " + error.message;
+  }
+}
+
+$("search").addEventListener("input", renderLogs);
+$("actionFilter").addEventListener("change", renderLogs);
+
+loadLogs();
+</script>
+
+</body>
+</html>

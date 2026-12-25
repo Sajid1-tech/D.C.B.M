@@ -1,0 +1,395 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance Management | DCBM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f8;color:#263445;font-family:Arial,sans-serif}
+header{background:#172b46;color:white;padding:20px}
+main{max-width:950px;margin:22px auto;padding:12px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:16px}
+label{display:block;font-weight:bold;margin:10px 0 5px}
+input,select,textarea,button{font:inherit;padding:11px;border-radius:7px}
+input,select,textarea{width:100%;border:1px solid #ccd4df;background:white}
+button{border:0;background:#1e6091;color:white;cursor:pointer;margin:4px}
+button.secondary{background:#68788b}
+button.approve{background:#25845c}
+button:disabled{opacity:.5;cursor:not-allowed}
+.employee{border:1px solid #e1e6ec;padding:13px;border-radius:9px;margin:10px 0}
+.employee h3{margin:0 0 8px}
+.employee small{color:#68788b}
+.employee select,.employee textarea{margin-top:7px}
+.employee textarea{min-height:45px;resize:vertical}
+#message{font-weight:bold;line-height:1.7}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:#edf2f7;padding:10px 14px;border-radius:8px;flex:1;min-width:100px}
+.stat strong{display:block;font-size:21px;margin-top:5px}
+.status{font-weight:bold;color:#25845c}
+.locked{color:#b83b3b;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Drilling C.B Management</h2>
+<div>Attendance Management | إدارة الحضور اليومي</div>
+</header>
+
+<main>
+
+<div class="card">
+<h3>إعداد سجل الحضور</h3>
+
+<label>موقع الحفر</label>
+<select id="rigSelect">
+<option value="">جاري تحميل المواقع...</option>
+</select>
+
+<label>تاريخ الحضور</label>
+<input type="date" id="attendanceDate">
+
+<button onclick="loadAttendance()">تحميل الموظفين</button>
+<p id="sessionStatus"></p>
+</div>
+
+<div class="card">
+<h3>ملخص الحضور</h3>
+<div class="stats">
+<div class="stat">حاضر<strong id="presentCount">0</strong></div>
+<div class="stat">غائب<strong id="absentCount">0</strong></div>
+<div class="stat">متأخر<strong id="lateCount">0</strong></div>
+<div class="stat">إجازة<strong id="leaveCount">0</strong></div>
+<div class="stat">راحة<strong id="offCount">0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h3>قائمة الموظفين</h3>
+<div id="employeeList">اختر موقع الحفر والتاريخ أولاً.</div>
+</div>
+
+<div class="card">
+<h3>اعتماد سجل الحضور</h3>
+<p>احفظ السجل كمسودة أولاً، ثم راجعه واعتمده نهائياً.</p>
+<button id="saveButton" onclick="saveAttendance(false)">حفظ كمسودة</button>
+<button id="approveButton" class="approve" onclick="saveAttendance(true)">اعتماد نهائي</button>
+<p id="message"></p>
+</div>
+
+</main>
+
+<script src="./db.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+const STATUSES = [
+ ["PRESENT","حاضر"],
+ ["ABSENT","غائب"],
+ ["LATE","متأخر"],
+ ["ANNUAL_LEAVE","إجازة اعتيادية"],
+ ["SICK_LEAVE","إجازة مرضية"],
+ ["OFF","يوم راحة"]
+];
+
+let currentSession = null;
+let currentEmployees = [];
+
+function today(){
+ return new Date().toISOString().slice(0,10);
+}
+
+async function loadRigs(){
+ const rigs = await DCBDatabase.getAll("rigs");
+ $("rigSelect").innerHTML = '<option value="">اختر موقع الحفر</option>';
+
+ rigs.filter(r => r.status === "ACTIVE").forEach(r => {
+  const option = document.createElement("option");
+  option.value = r.id;
+  option.textContent = r.rig_code + " - " + r.rig_name;
+  $("rigSelect").appendChild(option);
+ });
+}
+
+function updateStats(){
+ const counts = {
+  PRESENT:0, ABSENT:0, LATE:0,
+  ANNUAL_LEAVE:0, SICK_LEAVE:0, OFF:0
+ };
+
+ document.querySelectorAll(".attendance-status").forEach(select => {
+  if(counts[select.value] !== undefined) counts[select.value]++;
+ });
+
+ $("presentCount").textContent = counts.PRESENT;
+ $("absentCount").textContent = counts.ABSENT;
+ $("lateCount").textContent = counts.LATE;
+ $("leaveCount").textContent =
+  counts.ANNUAL_LEAVE + counts.SICK_LEAVE;
+ $("offCount").textContent = counts.OFF;
+}
+
+async function loadAttendance(){
+ const rigId = $("rigSelect").value;
+ const date = $("attendanceDate").value;
+
+ $("message").textContent = "";
+
+ if(!rigId || !date){
+  $("message").textContent = "اختر موقع الحفر والتاريخ أولاً.";
+  return;
+ }
+
+ try{
+  const assignments = await DCBDatabase.getByIndex(
+   "employeeAssignments","by_rig",rigId
+  );
+
+  const employees = await DCBDatabase.getAll("employees");
+
+  currentEmployees = assignments
+   .filter(a => a.status === "ACTIVE")
+   .map(a => ({
+    assignment:a,
+    employee:employees.find(e =>
+     e.id === a.employee_id && e.status === "ACTIVE"
+    )
+   }))
+   .filter(x => x.employee);
+
+  const sessions = await DCBDatabase.getByIndex(
+   "attendanceSessions","by_rig_date",[rigId,date]
+  );
+
+  currentSession = sessions[0] || null;
+
+  let records = [];
+
+  if(currentSession){
+   records = await DCBDatabase.getByIndex(
+    "attendanceRecords","by_session_employee",
+    currentSession.id
+   );
+  }
+
+  renderEmployees(records);
+  updateSessionStatus();
+  updateStats();
+
+ }catch(error){
+  $("message").textContent = "خطأ: " + error.message;
+ }
+}
+
+function renderEmployees(records){
+ const list = $("employeeList");
+ list.innerHTML = "";
+
+ if(!currentEmployees.length){
+  list.textContent = "لا يوجد موظفون فعالون مرتبطون بهذا الموقع.";
+  return;
+ }
+
+ const recordMap = new Map(
+  records.map(r => [r.employee_id,r])
+ );
+
+ currentEmployees.forEach(({employee,assignment}) => {
+  const record = recordMap.get(employee.id);
+
+  const div = document.createElement("div");
+  div.className = "employee";
+
+  const name = document.createElement("h3");
+  name.textContent = employee.full_name_ar;
+
+  const info = document.createElement("small");
+  info.textContent =
+   employee.employee_code + " | " + employee.job_title;
+
+  const label = document.createElement("label");
+  label.textContent = "حالة الحضور";
+
+  const select = document.createElement("select");
+  select.className = "attendance-status";
+  select.dataset.employeeId = employee.id;
+  select.dataset.assignmentId = assignment.id;
+
+  const empty = document.createElement("option");
+  empty.value = "";
+  empty.textContent = "اختر الحالة";
+  select.appendChild(empty);
+
+  STATUSES.forEach(([value,text]) => {
+   const option = document.createElement("option");
+   option.value = value;
+   option.textContent = text;
+   select.appendChild(option);
+  });
+
+  select.value = record?.attendance_status || "";
+
+  const noteLabel = document.createElement("label");
+  noteLabel.textContent = "ملاحظات";
+
+  const note = document.createElement("textarea");
+  note.className = "attendance-note";
+  note.dataset.employeeId = employee.id;
+  note.placeholder = "ملاحظات اختيارية...";
+  note.value = record?.notes || "";
+
+  div.append(name,info,label,select,noteLabel,note);
+  list.appendChild(div);
+
+  select.addEventListener("change",updateStats);
+ });
+
+ const locked = currentSession?.status === "APPROVED";
+
+ document.querySelectorAll(
+  ".attendance-status,.attendance-note"
+ ).forEach(el => el.disabled = locked);
+
+ $("saveButton").disabled = locked;
+ $("approveButton").disabled = locked;
+}
+
+function updateSessionStatus(){
+ const el = $("sessionStatus");
+
+ if(!currentSession){
+  el.textContent = "لا يوجد سجل لهذا اليوم. سيتم إنشاء سجل جديد.";
+  el.className = "";
+  return;
+ }
+
+ if(currentSession.status === "APPROVED"){
+  el.textContent = "هذا السجل معتمد نهائياً ومقفل.";
+  el.className = "locked";
+ }else{
+  el.textContent = "يوجد سجل محفوظ كمسودة ويمكن تعديله.";
+  el.className = "status";
+ }
+}
+
+async function saveAttendance(approve){
+ const rigId = $("rigSelect").value;
+ const date = $("attendanceDate").value;
+
+ if(!rigId || !date){
+  $("message").textContent = "اختر الموقع والتاريخ.";
+  return;
+ }
+
+ if(!currentEmployees.length){
+  $("message").textContent = "لا توجد قائمة موظفين للحفظ.";
+  return;
+ }
+
+ if(currentSession?.status === "APPROVED"){
+  $("message").textContent = "السجل معتمد ولا يمكن تعديله.";
+  return;
+ }
+
+ const selects = [
+  ...document.querySelectorAll(".attendance-status")
+ ];
+
+ if(selects.some(s => !s.value)){
+  $("message").textContent =
+   "يجب تحديد حالة الحضور لجميع الموظفين قبل الحفظ.";
+  return;
+ }
+
+ if(approve && !confirm(
+  "هل أنت متأكد من اعتماد سجل الحضور نهائياً؟ لن يمكن تعديله بعد الاعتماد."
+  )){
+  return;
+ }
+
+ try{
+  const existingRecords = currentSession
+   ? await DCBDatabase.getByIndex(
+      "attendanceRecords","by_session_employee",
+      currentSession.id
+     )
+   : [];
+
+  const existingMap = new Map(
+   existingRecords.map(r => [r.employee_id,r])
+  );
+
+  const now = new Date().toISOString();
+
+  const session = {
+   id: currentSession?.id || crypto.randomUUID(),
+   rig_id: rigId,
+   attendance_date: date,
+   status: approve ? "APPROVED" : "DRAFT",
+   created_at: currentSession?.created_at || now,
+   approved_at: approve ? now : null
+  };
+
+  const records = selects.map(select => {
+   const employeeId = select.dataset.employeeId;
+   const old = existingMap.get(employeeId);
+   const note = document.querySelector(
+    '.attendance-note[data-employee-id="' + employeeId + '"]'
+   );
+
+   return {
+    id: old?.id || crypto.randomUUID(),
+    session_id: session.id,
+    employee_id: employeeId,
+    assignment_id: select.dataset.assignmentId,
+    attendance_status: select.value,
+    notes: note?.value.trim() || ""
+   };
+  });
+
+  await DCBDatabase.transaction(
+   ["attendanceSessions","attendanceRecords"],
+   "readwrite",
+   tx => {
+    tx.objectStore("attendanceSessions").put(session);
+
+    const store = tx.objectStore("attendanceRecords");
+    records.forEach(record => store.put(record));
+   }
+  );
+
+  currentSession = session;
+  updateSessionStatus();
+
+  document.querySelectorAll(
+   ".attendance-status,.attendance-note"
+  ).forEach(el => el.disabled = approve);
+
+  $("saveButton").disabled = approve;
+  $("approveButton").disabled = approve;
+
+  $("message").textContent = approve
+   ? "تم اعتماد سجل الحضور نهائياً بنجاح."
+   : "تم حفظ سجل الحضور كمسودة بنجاح.";
+
+ }catch(error){
+  $("message").textContent = "فشل الحفظ: " + error.message;
+ }
+}
+
+async function init(){
+ try{
+  await DCBDatabase.open();
+  $("attendanceDate").value = today();
+  await loadRigs();
+ }catch(error){
+  $("message").textContent = "فشل تحميل قاعدة البيانات: " + error.message;
+ }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,1 +1,239 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rig Management | DCBM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#263445}
+header{background:#172b46;color:white;padding:22px}
+header h2{margin:0 0 8px}
+main{max-width:850px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 8px #0000000d}
+input,button{font:inherit;padding:12px;border-radius:7px}
+input{width:100%;border:1px solid #ccd4df;margin:7px 0 13px}
+button{border:0;background:#1e6091;color:white;cursor:pointer;margin:3px}
+button:hover{opacity:.85}
+.secondary{background:#68788b}
+.danger{background:#b83b3b}
+.success{background:#25845c}
+.rig{border:1px solid #e1e6ec;padding:14px;border-radius:9px;margin:10px 0}
+.rig h3{margin:0 0 8px}
+.status{font-size:13px;color:#25845c}
+.inactive{color:#b83b3b}
+.actions{margin-top:10px}
+#message{font-weight:bold;margin:10px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Drilling C.B Management</h2>
+<div>Rig Management | إدارة مواقع الحفر</div>
+</header>
+
+<main>
+
+<div class="card">
+<h3>إضافة / تعديل موقع حفر</h3>
+
+<label>رمز الموقع Rig Code</label>
+<input id="code" placeholder="مثال: RIG-24">
+
+<label>اسم الموقع Rig Name</label>
+<input id="name" placeholder="اسم موقع الحفر">
+
+<label>الموقع الجغرافي Location</label>
+<input id="location" placeholder="المحافظة أو المنطقة">
+
+<input type="hidden" id="editId">
+
+<button onclick="saveRig()">حفظ الموقع</button>
+<button class="secondary" onclick="resetForm()">إلغاء</button>
+
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h3>البحث عن موقع</h3>
+<input id="search" placeholder="ابحث برمز الموقع أو اسمه..." oninput="renderRigs()">
+</div>
+
+<div class="card">
+<h3>قائمة مواقع الحفر</h3>
+<div id="rigList">جاري تحميل البيانات...</div>
+</div>
+
+</main>
+
+<script src="./db.js"></script>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function saveRig(){
+ const code=$("code").value.trim().toUpperCase();
+ const name=$("name").value.trim();
+ const location=$("location").value.trim();
+ const editId=$("editId").value;
+ const message=$("message");
+
+ message.textContent="";
+
+ if(!code || !name){
+  message.textContent="يرجى إدخال رمز الموقع واسمه";
+  return;
+ }
+
+ try{
+  const rigs=await DCBDatabase.getAll("rigs");
+
+  const duplicate=rigs.find(r=>
+   r.rig_code.toUpperCase()===code && r.id!==editId
+  );
+
+  if(duplicate){
+   message.textContent="رمز الموقع موجود مسبقاً";
+   return;
+  }
+
+  if(editId){
+   const old=await DCBDatabase.get("rigs",editId);
+
+   await DCBDatabase.put("rigs",{
+    ...old,
+    rig_code:code,
+    rig_name:name,
+    location,
+    updated_at:new Date().toISOString()
+   });
+
+   message.textContent="تم تعديل الموقع بنجاح";
+  }else{
+   await DCBDatabase.add("rigs",{
+    rig_code:code,
+    rig_name:name,
+    location,
+    status:"ACTIVE"
+   });
+
+   message.textContent="تمت إضافة الموقع بنجاح";
+  }
+
+  resetForm(false);
+  await renderRigs();
+
+ }catch(error){
+  message.textContent="حدث خطأ: "+error.message;
+ }
+}
+
+function resetForm(clearMessage=true){
+ $("code").value="";
+ $("name").value="";
+ $("location").value="";
+ $("editId").value="";
+ if(clearMessage) $("message").textContent="";
+}
+
+async function renderRigs(){
+ const list=$("rigList");
+ const search=$("search").value.toLowerCase().trim();
+
+ try{
+  const rigs=await DCBDatabase.getAll("rigs");
+
+  const filtered=rigs.filter(r=>
+   (r.rig_code+" "+r.rig_name+" "+(r.location||""))
+    .toLowerCase().includes(search)
+  );
+
+  if(!filtered.length){
+   list.innerHTML="<p>لا توجد مواقع مطابقة</p>";
+   return;
+  }
+
+  list.innerHTML="";
+
+  filtered.forEach(r=>{
+   const div=document.createElement("div");
+   div.className="rig";
+
+   const title=document.createElement("h3");
+   title.textContent=r.rig_name;
+
+   const code=document.createElement("p");
+   code.textContent="Code: "+r.rig_code;
+
+   const location=document.createElement("p");
+   location.textContent="Location: "+(r.location||"-");
+
+   const status=document.createElement("p");
+   status.className=r.status==="ACTIVE"?"status":"inactive";
+   status.textContent=r.status==="ACTIVE"?"فعال":"متوقف";
+
+   const actions=document.createElement("div");
+   actions.className="actions";
+
+   const edit=document.createElement("button");
+   edit.textContent="تعديل";
+   edit.onclick=()=>editRig(r.id);
+
+   const toggle=document.createElement("button");
+   toggle.className="secondary";
+   toggle.textContent=r.status==="ACTIVE"?"إيقاف":"تفعيل";
+   toggle.onclick=()=>toggleRig(r.id);
+
+   actions.append(edit,toggle);
+   div.append(title,code,location,status,actions);
+   list.appendChild(div);
+  });
+
+ }catch(error){
+  list.textContent="خطأ في تحميل المواقع: "+error.message;
+ }
+}
+
+async function editRig(id){
+ const r=await DCBDatabase.get("rigs",id);
+ if(!r)return;
+
+ $("code").value=r.rig_code;
+ $("name").value=r.rig_name;
+ $("location").value=r.location||"";
+ $("editId").value=id;
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function toggleRig(id){
+ const r=await DCBDatabase.get("rigs",id);
+ if(!r)return;
+
+ if(!confirm("هل تريد تغيير حالة هذا الموقع؟"))return;
+
+ await DCBDatabase.put("rigs",{
+  ...r,
+  status:r.status==="ACTIVE"?"INACTIVE":"ACTIVE"
+ });
+
+ await renderRigs();
+}
+
+async function init(){
+ try{
+  await DCBDatabase.open();
+  await renderRigs();
+ }catch(error){
+  $("rigList").textContent="فشل الاتصال بقاعدة البيانات: "+error.message;
+ }
+}
+
+init();
+</script>
+
+</body>
+</html>
+
